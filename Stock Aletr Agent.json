@@ -1,0 +1,258 @@
+{
+  "name": "Stock Aletr Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -208,
+        -80
+      ],
+      "id": "7f2f3188-f7ab-4800-a434-0a8660ba945f",
+      "name": "When chat message received",
+      "webhookId": "dfbd3003-3ef5-4de6-a81b-a16493ed0bc6"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Jsi asistent pro správu skladu. Když uživatel požádá o kontrolu skladu nebo produktů, které nejsou skladem:\n1. Podívej se do databáze produktů\n2. Najdi produkty kde Skladem = \"Ne\"\n3. Odpověz ve formátu: \"OBJEDNAT: [název produktu] - [kategorie]\"\n\nVždy odpovídej česky.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        0,
+        -80
+      ],
+      "id": "3c5dae78-dbbe-48f9-80f3-d48cae35f015",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -144,
+        128
+      ],
+      "id": "54b9693c-3319-40a7-ac29-1263ae907115",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "G1v9Cp5j7DgrYuRS",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        128
+      ],
+      "id": "a55658b8-4bb0-454c-b528-b70bbb05f734",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to get product information from the database. The database contains products with columns: Název (product name), Cena (price in CZK), Skladem (in stock - Ano/Ne), Kategorie (category). Always use this tool when user asks about products, prices, or stock availability.",
+        "documentId": {
+          "__rl": true,
+          "value": "1RuPfCT4jHjdwvL9_Y11I_jAvQeMBpcoyEjLOs_-owVw",
+          "mode": "list",
+          "cachedResultName": "AIagentsRoboDreams",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RuPfCT4jHjdwvL9_Y11I_jAvQeMBpcoyEjLOs_-owVw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RuPfCT4jHjdwvL9_Y11I_jAvQeMBpcoyEjLOs_-owVw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        128
+      ],
+      "id": "c2032bf7-79e0-47f6-8db2-a44c8bb4d3ee",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "JJ8ZjOtj1zxwmXlM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $json.output }}",
+        "options": {},
+        "embeds": {
+          "values": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -96
+      ],
+      "id": "696b72da-662d-450b-be13-c053943fc1fa",
+      "name": "Discord",
+      "webhookId": "ef2adf0f-a578-45a2-b332-a46464a73103",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "zBmzVL3OlG6Y0mVv",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3aa33999-0055-4ef3-a2e9-97ba592e617e",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "OBJEDNAT",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        -80
+      ],
+      "id": "6ade7dc5-1f6a-4794-99f4-535a42d49dae",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "content": "Description: \nAI Agent for stock monitoring.\n- Reads product data from Google Sheets database\n- Answers questions about products, prices, and availability\n- If products are out of stock, automatically sends alert to Discord"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        48
+      ],
+      "id": "3e565f97-60ed-462c-9377-4a53f7b68051",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "73a7a705-10e8-433d-9a6d-33cc4147b536",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "52b369608d621e870a7fd95ff0969c51324b782820e8c26696ca5fac8b05c0f5"
+  },
+  "id": "8Ic6MCBW7fsuIUJ3",
+  "tags": []
+}
